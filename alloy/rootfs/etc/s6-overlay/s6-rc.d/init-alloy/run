@@ -68,16 +68,24 @@ loki.relabel "journal" {
     source_labels = ["__journal_container_name"]
     target_label  = "container_name"
   }
-  rule {
-    source_labels = ["__journal_priority_keyword"]
-    target_label  = "level"
-  }
 }
 
 // --- Process journal logs ---
 loki.process "journal" {
   stage.drop {
     expression = "^\\\\s*$"
+  }
+
+  // Extract log level from Home Assistant log format:
+  // "2026-03-18 19:02:30.204 INFO (MainThread) [component] message"
+  stage.regex {
+    expression = "[0-9]{2}:[0-9]{2}:[0-9]{2}[.0-9]* (?P<extracted_level>DEBUG|INFO|NOTICE|WARNING|WARN|ERROR|CRITICAL|FATAL) "
+  }
+
+  stage.labels {
+    values = {
+      level = "extracted_level",
+    }
   }
 
   forward_to = [loki.write.loki.receiver]
