@@ -10,6 +10,9 @@ mkdir -p "${CONFIG_DIR}" /data/alloy
 # Read options
 LOKI_URL=$(jq -r '.loki_url' "${OPTIONS_FILE}")
 LOG_LEVEL=$(jq -r '.log_level // "info"' "${OPTIONS_FILE}")
+TLS_INSECURE=$(jq -r '.tls_insecure_skip_verify // false' "${OPTIONS_FILE}")
+TLS_SERVER_NAME=$(jq -r '.tls_server_name // ""' "${OPTIONS_FILE}")
+TLS_CA_FILE=$(jq -r '.tls_ca_file // ""' "${OPTIONS_FILE}")
 ADDITIONAL_CONFIG=$(jq -r '.additional_config // ""' "${OPTIONS_FILE}")
 
 # Detect journal path
@@ -87,9 +90,28 @@ loki.process "journal" {
 loki.write "loki" {
   endpoint {
     url = "${LOKI_URL}"
+ALLOYCONFIG
+
+# Add tls_config block if any TLS option is set
+if [ "${TLS_INSECURE}" = "true" ] || [ -n "${TLS_SERVER_NAME}" ] || [ -n "${TLS_CA_FILE}" ]; then
+    echo "    tls_config {" >> "${CONFIG_FILE}"
+    if [ "${TLS_INSECURE}" = "true" ]; then
+        echo "      insecure_skip_verify = true" >> "${CONFIG_FILE}"
+    fi
+    if [ -n "${TLS_SERVER_NAME}" ] && [ "${TLS_SERVER_NAME}" != "null" ]; then
+        echo "      server_name = \"${TLS_SERVER_NAME}\"" >> "${CONFIG_FILE}"
+    fi
+    if [ -n "${TLS_CA_FILE}" ] && [ "${TLS_CA_FILE}" != "null" ]; then
+        echo "      ca_file = \"${TLS_CA_FILE}\"" >> "${CONFIG_FILE}"
+    fi
+    echo "    }" >> "${CONFIG_FILE}"
+fi
+
+# Close the endpoint and loki.write blocks
+cat >> "${CONFIG_FILE}" <<'ALLOYCONFIG_END'
   }
 }
-ALLOYCONFIG
+ALLOYCONFIG_END
 
 # Append additional config if provided
 if [ -n "${ADDITIONAL_CONFIG}" ] && [ "${ADDITIONAL_CONFIG}" != "null" ]; then
