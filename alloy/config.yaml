@@ -5,7 +5,7 @@ description: >-
   Ship Home Assistant logs to Loki using Grafana Alloy.
   Replacement for the deprecated Promtail add-on.
   Reads systemd journal and forwards to a remote Loki instance.
-url: https://github.com/ecohash-co/ha-addon-alloy
+url: https://github.com/teancom/ha-addon-alloy
 codeowners:
   - "@ecohash-co"
 arch:
