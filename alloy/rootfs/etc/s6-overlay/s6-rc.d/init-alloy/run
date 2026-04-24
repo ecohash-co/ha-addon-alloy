@@ -11,6 +11,7 @@ mkdir -p "${CONFIG_DIR}" /data/alloy
 LOKI_URL=$(jq -r '.loki_url' "${OPTIONS_FILE}")
 LOG_LEVEL=$(jq -r '.log_level // "info"' "${OPTIONS_FILE}")
 ADDITIONAL_CONFIG=$(jq -r '.additional_config // ""' "${OPTIONS_FILE}")
+PARSE_HA_LOG_LEVEL=$(jq -r '.parse_ha_log_level // false' "${OPTIONS_FILE}")
 
 # Detect journal path
 JOURNAL_PATH="/var/log/journal"
@@ -23,7 +24,29 @@ echo " Grafana Alloy for Home Assistant"
 echo " Loki URL: ${LOKI_URL}"
 echo " Journal path: ${JOURNAL_PATH}"
 echo " Log level: ${LOG_LEVEL}"
+echo " Parse HA log level: ${PARSE_HA_LOG_LEVEL}"
 echo "-----------------------------------------------------------"
+
+# Optional: extra pipeline stages inserted into loki.process "journal"
+# when parse_ha_log_level is enabled. Scoped via stage.match so only
+# entries from the Home Assistant core and supervisor containers are
+# touched — other journal streams are unaffected.
+HA_LEVEL_STAGES=''
+if [ "${PARSE_HA_LOG_LEVEL}" = "true" ]; then
+    HA_LEVEL_STAGES='
+  stage.match {
+    selector = "{container_name=~\"homeassistant|hassio_supervisor\"}"
+
+    stage.regex {
+      expression = "\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}:\\d{2}[.,]\\d+\\s+(?P<ha_level>DEBUG|INFO|WARNING|ERROR|CRITICAL)"
+    }
+
+    stage.labels {
+      values = { ha_level = "" }
+    }
+  }
+'
+fi
 
 # Generate Alloy config
 cat > "${CONFIG_FILE}" <<ALLOYCONFIG
@@ -79,7 +102,7 @@ loki.process "journal" {
   stage.drop {
     expression = "^\\\\s*$"
   }
-
+${HA_LEVEL_STAGES}
   forward_to = [loki.write.loki.receiver]
 }
 

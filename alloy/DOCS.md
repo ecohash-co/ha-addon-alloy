@@ -13,6 +13,7 @@ This add-on replaces the deprecated Promtail add-on, which is incompatible with 
 ### Optional
 
 - **log_level**: Alloy log verbosity (`debug`, `info`, `warn`, `error`). Default: `info`
+- **parse_ha_log_level**: Extract Python application log level from Home Assistant Core and Supervisor log lines into a `ha_level` label. Default: `false`. See _Parsing HA application log level_ below.
 - **additional_config**: Extra Alloy config blocks to append (advanced users)
 
 ## Labels
@@ -28,6 +29,26 @@ All journal entries are shipped to Loki with these labels:
 | `transport` | journal transport type |
 | `container_name` | Docker container name (for add-ons) |
 | `level` | log priority (debug, info, warning, error, etc.) |
+| `ha_level` | Python app-level log level (only when `parse_ha_log_level: true` and the line comes from HA Core or Supervisor) |
+
+## Parsing HA application log level
+
+Home Assistant Core runs inside Docker and writes Python log lines to stdout/stderr. journald then tags everything from stdout as `priority=info` and everything from stderr as `priority=err`, which means the `level` label collapses Python `WARNING`, `ERROR`, and `CRITICAL` into a single `level=error` bucket — you cannot distinguish them with label selectors alone.
+
+Set `parse_ha_log_level: true` to extract the application log level from the message body and expose it as the `ha_level` label. The extraction applies only to entries where `container_name` is `homeassistant` or `hassio_supervisor`; all other journal streams are untouched.
+
+Example LogQL queries once enabled:
+
+```
+{hostname="my-haos",ha_level="CRITICAL"}
+{hostname="my-haos",ha_level=~"ERROR|CRITICAL"} |= "integration"
+```
+
+Trade-offs:
+
+- Cardinality: adds up to 5 values (`DEBUG`, `INFO`, `WARNING`, `ERROR`, `CRITICAL`) on the HA Core / Supervisor streams only — negligible.
+- CPU: one regex per HA/Supervisor log line.
+- Lines that don't match the expected HA log format (third-party integrations logging without the standard prefix) simply won't get a `ha_level` label — no errors are raised.
 
 ## Debug UI
 
