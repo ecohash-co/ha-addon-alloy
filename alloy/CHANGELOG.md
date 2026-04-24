@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 - 2026-04-24
+
+### Added
+- `parse_ha_log_level` option (default `false`): extracts the Python application log level (`DEBUG`/`INFO`/`WARNING`/`ERROR`/`CRITICAL`) from Home Assistant Core and Supervisor log lines and exposes it as the `ha_level` label. Scoped via `stage.match` so other journal streams are unaffected. Opt-in to preserve backward compatibility.
+
 ## 1.0.0 - 2026-02-21
 
 ### Added
