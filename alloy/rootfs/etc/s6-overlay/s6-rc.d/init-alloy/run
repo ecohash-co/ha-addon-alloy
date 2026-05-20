@@ -10,7 +10,20 @@ mkdir -p "${CONFIG_DIR}" /data/alloy
 # Read options
 LOKI_URL=$(jq -r '.loki_url' "${OPTIONS_FILE}")
 LOG_LEVEL=$(jq -r '.log_level // "info"' "${OPTIONS_FILE}")
+JOURNAL_PRIORITY_AS_LEVEL=$(jq -r '.journal_priority_as_level | if . == null then true else . end' "${OPTIONS_FILE}")
 ADDITIONAL_CONFIG=$(jq -r '.additional_config // ""' "${OPTIONS_FILE}")
+
+# Build the optional journal-priority -> level relabel rule.
+# Disable to let Loki's discover_log_levels pick the level from the
+# log content (e.g. JSON-structured logs with their own "level" field).
+if [ "${JOURNAL_PRIORITY_AS_LEVEL}" = "true" ]; then
+    LEVEL_RULE='  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }'
+else
+    LEVEL_RULE=""
+fi
 
 # Detect journal path
 JOURNAL_PATH="/var/log/journal"
@@ -68,10 +81,7 @@ loki.relabel "journal" {
     source_labels = ["__journal_container_name"]
     target_label  = "container_name"
   }
-  rule {
-    source_labels = ["__journal_priority_keyword"]
-    target_label  = "level"
-  }
+${LEVEL_RULE}
 }
 
 // --- Process journal logs ---
