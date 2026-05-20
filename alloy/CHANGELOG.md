@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.0 - 2026-05-20
+
+### Added
+- `journal_priority_as_level` option (default `true`). Setting it to `false` skips the journal-priority → `level` label relabel rule, which lets Loki's `discover_log_levels` pick up the level from structured (e.g. JSON) log content instead of the fixed priority Docker's `journald` driver assigns per stream.
+
 ## 1.0.0 - 2026-02-21
 
 ### Added

@@ -13,6 +13,7 @@ This add-on replaces the deprecated Promtail add-on, which is incompatible with 
 ### Optional
 
 - **log_level**: Alloy log verbosity (`debug`, `info`, `warn`, `error`). Default: `info`
+- **journal_priority_as_level**: Set the `level` label from the systemd journal priority keyword. Default: `true`. Set to `false` if your containers ship structured (e.g. JSON) logs with their own `level` field — Docker's `journald` driver assigns a fixed priority per stream (`info` for stdout, `err` for stderr), so this rule otherwise overwrites the real level with the stream-default. With this off, no `level` label is set and Loki's `discover_log_levels` picks the level from the log content instead.
 - **additional_config**: Extra Alloy config blocks to append (advanced users)
 
 ## Labels
@@ -27,7 +28,7 @@ All journal entries are shipped to Loki with these labels:
 | `syslog_identifier` | process identifier |
 | `transport` | journal transport type |
 | `container_name` | Docker container name (for add-ons) |
-| `level` | log priority (debug, info, warning, error, etc.) |
+| `level` | log priority (debug, info, warning, error, etc.) — only set when `journal_priority_as_level` is `true` (default) |
 
 ## Debug UI
 
