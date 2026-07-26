@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.1 - 2026-07-26
+
+### Fixed
+- Container log lines no longer inherit the journal priority as their `level`
+  label. dockerd logs container stdout at priority "info" and stderr at "err"
+  regardless of message content, so add-ons logging to stderr had every line
+  labelled `level=error`. The level is now parsed from the log line itself;
+  lines without a recognisable level token are left unlevelled so Loki's own
+  level detection applies.
+
 ## 1.0.0 - 2026-02-21
 
 ### Added
